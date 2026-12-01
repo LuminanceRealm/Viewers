@@ -438,6 +438,18 @@ viene inclinado, sin entrar al diseño de tres planos. En el MPR ya se podía gi
   la barra ya está al límite y en teléfono no merece sitio fijo. Mientras el modo está encendido,
   el botón del menú toma su icono resaltado; "Volver" y la etiqueta siguen en la vista. Ponerlo
   en la barra obligaba a esconder MIP. El giro con un dedo funciona (`touchDragCallback`).
+- **Cambiar de serie en una vista inclinada** (reporte de Mich, 1-dic-2026, folios 1116347 y
+  597391): OHIF conserva las opciones del viewport al abrir otra serie, así que la serie nueva
+  también abría como volumen, sin botón ni "Volver". Además guarda la posición de cada serie con
+  una clave que empieza por `viewportOptions.orientation` y **no distingue stack de volumen**: con
+  `'acquisition'`, la cámara inclinada quedaba guardada para la serie y volvía sola al reabrirla,
+  y salían cortes "recortados" (el plano se salía del volumen). Ahora el volumen convertido usa la
+  orientación `'nubix-oblique'` (cornerstone la trata como adquisición, y separa la clave);
+  `watchSeriesChanges` devuelve a stack cualquier viewport con esa marca que muestre otra serie;
+  al salir se apaga el modo de giro (si no, el siguiente clic en el botón lo apagaba en vez de
+  inclinar) y se borran las posiciones guardadas con esa clave. Al volver a stack hay que poner
+  `orientation: 'acquisition'` **explícitamente**: `setDisplaySetsForViewport` combina las
+  opciones con las anteriores y la marca se quedaba.
 - **Trampas:** los mapeos de medición reciben `{ annotation }`, no la anotación; y
   `MeasurementService` **descarta la medición entera** si el objeto trae una llave que no conoce
   ("Invalid measurement key"), así que la marca va sólo en `displayText.secondary`.

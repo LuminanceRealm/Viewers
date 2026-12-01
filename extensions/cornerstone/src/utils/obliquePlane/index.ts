@@ -1,5 +1,7 @@
 import { cache, Enums, metaData, VolumeViewport } from '@cornerstonejs/core';
+import { Enums as ToolsEnums } from '@cornerstonejs/tools';
 
+import { usePositionPresentationStore } from '../../stores';
 import {
   acquisitionAxes,
   dot,
@@ -29,6 +31,17 @@ export const OBLIQUE_TOOL_NAME = 'ObliquePlane';
 
 /** Se emite en el elemento al entrar o salir del plano oblicuo. */
 export const OBLIQUE_STATE_EVENT = 'nubix-oblique-state';
+
+/**
+ * Orientación propia en las opciones del viewport convertido. Cornerstone la
+ * trata como adquisición (`getCornerstoneOrientation`), pero OHIF guarda la
+ * posición de cada serie con una clave que empieza por la orientación y no
+ * distingue stack de volumen: con 'acquisition', la cámara inclinada quedaba
+ * guardada para la vista normal de la serie y volvía sola al reabrirla (cortes
+ * "recortados", reporte de servicio del 1-dic-2026). También marca qué
+ * viewports convirtió esta herramienta.
+ */
+export const OBLIQUE_ORIENTATION = 'nubix-oblique';
 
 /** viewportId → display set que se convirtió a volumen para inclinarlo. */
 const converted = new Map<string, string>();
@@ -167,6 +180,9 @@ export function convertToObliqueVolume(servicesManager, viewportId: string): Pro
     return Promise.resolve(false);
   }
 
+  watchSeriesChanges(servicesManager);
+  // Si quedó guardada una inclinación anterior de esta serie, no debe volver sola.
+  forgetObliquePresentations(displaySet.displaySetInstanceUID);
   const presentation = stack.getViewPresentation();
   const reference = stack.getViewReference();
   const voi = voiOf(stack);
@@ -211,10 +227,107 @@ export function convertToObliqueVolume(servicesManager, viewportId: string): Pro
       viewportOptions: {
         ...gridViewport.viewportOptions,
         viewportType: 'volume',
-        orientation: 'acquisition',
+        orientation: OBLIQUE_ORIENTATION,
       },
     });
   });
+}
+
+/** Borra las posiciones guardadas del modo inclinado de un display set. */
+function forgetObliquePresentations(displaySetInstanceUID?: string) {
+  usePositionPresentationStore.setState(state => {
+    const next = { ...state.positionPresentationStore };
+    let changed = false;
+    Object.keys(next).forEach(key => {
+      if (
+        key.startsWith(OBLIQUE_ORIENTATION) &&
+        (!displaySetInstanceUID || key.includes(displaySetInstanceUID))
+      ) {
+        delete next[key];
+        changed = true;
+      }
+    });
+    return changed ? { positionPresentationStore: next } : state;
+  });
+}
+
+/** Vuelve un viewport a stack con la serie que tenga ahora, sin conservar nada del volumen. */
+function releaseToStack(servicesManager, viewportId: string) {
+  const { viewportGridService } = servicesManager.services;
+  const gridViewport = viewportGridService.getState().viewports.get(viewportId);
+  if (!gridViewport || gridViewport.viewportOptions?.orientation !== OBLIQUE_ORIENTATION) {
+    return;
+  }
+  const leftUid = converted.get(viewportId);
+  converted.delete(viewportId);
+  leaveTiltMode(servicesManager, viewportId);
+  viewportGridService.setDisplaySetsForViewport({
+    viewportId,
+    displaySetInstanceUIDs: gridViewport.displaySetInstanceUIDs,
+    // OHIF combina las opciones nuevas con las anteriores: la orientación se
+    // pone de vuelta explícitamente o la marca se quedaría en el stack.
+    viewportOptions: {
+      ...gridViewport.viewportOptions,
+      viewportType: 'stack',
+      orientation: 'acquisition',
+    },
+  });
+  setTimeout(() => forgetObliquePresentations(leftUid), 0);
+}
+
+/**
+ * Si el modo de giro sigue encendido en ese grupo de herramientas, vuelve la
+ * herramienta anterior: con la serie ya en stack no hay nada que girar, y el
+ * siguiente clic en el botón lo apagaría en vez de inclinar.
+ */
+function leaveTiltMode(servicesManager, viewportId: string) {
+  const { toolGroupService, toolbarService } = servicesManager.services;
+  const toolGroup = toolGroupService.getToolGroupForViewport(viewportId);
+  if (toolGroup?.getActivePrimaryMouseButtonTool() !== OBLIQUE_TOOL_NAME) {
+    return;
+  }
+  const previous = toolGroup.getPrevActivePrimaryToolName();
+  const next = previous && previous !== OBLIQUE_TOOL_NAME ? previous : 'WindowLevel';
+  toolGroup.setToolPassive(OBLIQUE_TOOL_NAME);
+  toolGroup.setToolActive(next, {
+    bindings: [{ mouseButton: ToolsEnums.MouseBindings.Primary }],
+  });
+  toolbarService?.refreshToolbarState({ viewportId });
+}
+
+let watching = false;
+
+/**
+ * Si en un viewport inclinado se abre otra serie (doble clic en una miniatura,
+ * arrastrarla), OHIF conserva las opciones del viewport y la abría también
+ * como volumen, sin botón ni "Volver". Aquí se devuelve a stack.
+ */
+function watchSeriesChanges(servicesManager) {
+  if (watching) {
+    return;
+  }
+  watching = true;
+  const { viewportGridService, cornerstoneViewportService } = servicesManager.services;
+  const check = () => {
+    const { viewports } = viewportGridService.getState();
+    viewports.forEach((gridViewport, viewportId) => {
+      if (
+        gridViewport.viewportOptions?.orientation !== OBLIQUE_ORIENTATION ||
+        pending.has(viewportId)
+      ) {
+        return;
+      }
+      if (gridViewport.displaySetInstanceUIDs?.[0] !== converted.get(viewportId)) {
+        // Fuera del ciclo de eventos de OHIF: se está procesando el cambio de serie.
+        setTimeout(() => releaseToStack(servicesManager, viewportId), 0);
+      }
+    });
+  };
+  viewportGridService.subscribe(viewportGridService.EVENTS.GRID_STATE_CHANGED, check);
+  cornerstoneViewportService.subscribe(
+    cornerstoneViewportService.EVENTS.VIEWPORT_DATA_CHANGED,
+    check
+  );
 }
 
 /**
@@ -285,17 +398,18 @@ export function returnToAcquisition(servicesManager, viewportId: string): boolea
       console.warn('[NUBIX] plano oblicuo: no se pudo conservar la vista', error);
     }
     stack.render();
+    forgetObliquePresentations(displaySet?.displaySetInstanceUID);
   };
   element.addEventListener(Enums.Events.STACK_VIEWPORT_NEW_STACK, onNewStack);
 
   converted.delete(viewportId);
-  const { orientation, ...viewportOptions } = gridViewport.viewportOptions ?? {};
   viewportGridService.setDisplaySetsForViewport({
     viewportId,
     displaySetInstanceUIDs: gridViewport.displaySetInstanceUIDs,
     viewportOptions: {
-      ...viewportOptions,
+      ...gridViewport.viewportOptions,
       viewportType: 'stack',
+      orientation: 'acquisition',
       initialImageOptions: index === undefined ? undefined : { index },
     },
   });
