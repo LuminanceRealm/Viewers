@@ -2,6 +2,7 @@ import React from 'react';
 import { cache, getEnabledElementByViewportId } from '@cornerstonejs/core';
 import { slabOverlayText } from '../utils/slabProjection';
 import { obliqueOverlayText } from '../utils/obliquePlane';
+import { volumeEditOverlayText } from '../utils/volumeEdit';
 
 export default {
   'viewportOverlay.topLeft': [
@@ -254,6 +255,18 @@ export default {
         return !!(imageId && cache.getImage(imageId)?.nubixGridSuppression);
       },
       contentF: () => 'Rejilla suprimida',
+    },
+    {
+      // NUBIX: el 3D sin mesa o recortado lo dice; el MPR no cambia.
+      id: 'VolumeEdit',
+      inheritsFrom: 'ohif.overlayItem',
+      label: '',
+      title: 'El render 3D muestra una copia editada del volumen; el MPR no cambia',
+      color: '#fbbf24',
+      condition: ({ viewportId }) =>
+        !!volumeEditOverlayText(getEnabledElementByViewportId(viewportId)?.viewport),
+      contentF: ({ viewportId }) =>
+        volumeEditOverlayText(getEnabledElementByViewportId(viewportId)?.viewport),
     },
     {
       // NUBIX: un plano inclinado nunca debe leerse como uno de adquisición.

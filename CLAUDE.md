@@ -429,6 +429,8 @@ viene inclinado, sin entrar al diseño de tres planos. En el MPR ya se podía gi
   del centro no se mueve); 0.2°/px. Nunca gira dentro del plano: eso es Rotar. La oblicuidad es el
   ángulo al **eje de adquisición más cercano**, así un sagital o coronal del MPR cuenta como 0 y
   no como 90; por eso la etiqueta también sale en el MPR si se giró la mira. Tolerancia 0.5°.
+- **Icono propio** `tool-oblique-plane`: al principio usaba `tool-3d-rotate`, el mismo de "Rotar
+  3D", y se confundían.
 - **Cubo** (`ObliquePlaneCorner.tsx`, esquina superior derecha por `viewportActionCornersService`):
   sólo indica, caras en LPS; no se arrastra. Sólo en vistas que convirtió el botón.
 - **En teléfono va dentro de Más herramientas** (`ObliquePlaneMenu`, evaluador
@@ -447,6 +449,48 @@ viene inclinado, sin entrar al diseño de tres planos. En el MPR ya se podía gi
 - Probado en local con un fantoma sintético (80 cortes axiales, generado con dcmjs y servido con
   un manifiesto local) a 1440×900 y 390×844, con ratón y con toque por CDP. **Falta probarlo con
   un CT real** y la opinión de un radiólogo sobre la sensibilidad del arrastre.
+
+## Quitar mesa y tijera en el 3D (`utils/volumeEdit/`)
+
+Botón con tijeras (`nubix.volumeEdit`, `ToolbarVolumeEdit.tsx`) que sólo aparece con un viewport 3D
+de TC activo. Abre un panel con "Quitar mesa", "Tijera", "Deshacer último recorte" y "Restaurar
+volumen completo".
+
+- **Decisiones de Arturo:** sólo la mesa y una tijera manual. Nada de quitar hueso (en
+  angiotomografía el contraste y el hueso comparten HU y un umbral borra vasos pegados al hueso).
+  La mesa **no se quita sola**: se pide con el botón.
+- **El MPR no cambia nunca.** El 3D y el MPR comparten volumen y textura, así que la primera
+  edición crea una copia sólo para el 3D (`createLocalVolume`) y el actor pasa a mostrarla
+  conservando la propiedad (preajuste, opacidad, iluminación), el muestreo del mapper y la cámara
+  (`showVolume`). Cuesta otra textura 3D del mismo tamaño mientras haya ediciones; por eso se llama
+  a `scheduleGpuHealthCheck`. Al no quedar ediciones vuelve al original y libera la copia.
+- **Deshacer sin copias extra:** cada operación deja su número en `labels` (1 = mesa, 2… =
+  recortes, máximo 255) y deshacer lee los valores del volumen original con `getAtIndex`. Nada se
+  guarda: al recargar o cambiar de distribución el 3D vuelve completo (si OHIF recrea el viewport,
+  el estado se olvida y la copia se libera).
+- **Mesa** (`tableDetection.ts`, con jest): rejilla reducida a ≤ 256 en el plano **muestreando el
+  centro de cada celda** (con el máximo, un colchón delgado se rellenaría y uniría la mesa al
+  cuerpo), umbral −400 HU, componentes conexas de 6 vecinos. El cuerpo es la mayor; de las demás
+  sólo se quita la que tiene forma de mesa: ≥ 15 cm de lado a lado y ≥ 3 veces más ancha que
+  profunda. Un brazo o una mano sueltos no cumplen eso. Ninguna celda a un paso (26 vecinos) de una
+  pieza conservada se toca. Si la mesa toca el cuerpo, no se quita nada y se dice ("use la
+  tijera"). Sólo TC: si no hay valores < −500 no son HU y no se intenta. Se descartó una regla
+  para "varillas" (rieles, cables) porque un dedo suelto podía cumplirla.
+- **Tijera** (`scissorGeometry.ts`, con jest; `VolumeScissorTool`, mismo patrón que
+  `DentalArchTool`): el trazo se rellena en un mapa de bits de pantalla y se quita todo lo que cae
+  dentro, en toda la profundidad. Para cada plano del volumen el paso a pantalla es una homografía
+  (la cámara puede ser en perspectiva) calculada con las cuatro esquinas proyectadas por el propio
+  `worldToCanvas`. **Trampa:** hay que recorrer los planos del eje más alineado con la vista; con
+  la cámara de frente los cortes axiales se ven de canto, sus esquinas caen en una línea y la
+  homografía degenera (la primera versión no recortaba nada).
+- **Etiqueta:** el 3D no tiene overlay de texto, así que "3D editado: mesa quitada, 2 recortes" va
+  como componente de esquina (`VolumeEditCorner.tsx`, arriba a la izquierda).
+- Tiempos medidos en node con 512×512×400: mesa 1.3 s, recorte 0.4 s, más la copia y la subida a
+  la tarjeta gráfica. En jest tarda ~10 s por la instrumentación; no sirve para medir.
+- Probado en local con el fantoma más una mesa (separada por un colchón de −700 HU) y un brazo
+  suelto, en "3D principal" a 1440×900 y "Sólo 3D" a 390×844 con toque por CDP: la mesa se va, el
+  brazo se queda, el MPR conserva la mesa. **Falta probarlo con una TC real**, sobre todo mesas
+  curvas y cabezales.
 
 ## Coxometría y gonometría (`extensions/cornerstone/src/tools`)
 

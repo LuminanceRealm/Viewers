@@ -80,7 +80,7 @@ export default function ToolbarObliquePlane({ servicesManager, commandsManager }
             } ${busy ? 'animate-pulse' : ''}`}
           >
             <Icons.ByName
-              name="tool-3d-rotate"
+              name="tool-oblique-plane"
               className="h-7 w-7"
             />
           </Button>

@@ -149,6 +149,7 @@ function modeFactory({ modeConfiguration }) {
               'Pan',
               'WindowLevel',
               'SlabProjection',
+              'VolumeEdit',
               'MammoStages',
               'Layout',
             ]
@@ -160,6 +161,7 @@ function modeFactory({ modeConfiguration }) {
               'WindowLevel',
               'ObliquePlane',
               'SlabProjection',
+              'VolumeEdit',
               'MammoStages',
               'MoreTools',
               'ExportTools',

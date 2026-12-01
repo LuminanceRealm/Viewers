@@ -21,6 +21,7 @@ import { useSynchronizersStore } from '../stores/useSynchronizersStore';
 import ActiveViewportBehavior from '../utils/ActiveViewportBehavior';
 import { WITH_NAVIGATION } from '../services/ViewportService/CornerstoneViewportService';
 import ObliquePlaneCorner from '../components/ObliquePlaneCorner';
+import VolumeEditCorner from '../components/VolumeEditCorner';
 
 const STACK = 'stack';
 
@@ -368,6 +369,19 @@ const OHIFCornerstoneViewport = React.memo(
         ),
         location: viewportActionCornersService.LOCATIONS.topRight,
         indexPriority: -1,
+      });
+      // NUBIX: "3D editado" (mesa quitada, recortes); null con el volumen completo.
+      viewportActionCornersService.addComponent({
+        viewportId,
+        id: 'nubixVolumeEdit',
+        component: (
+          <VolumeEditCorner
+            viewportId={viewportId}
+            element={elementRef.current}
+            servicesManager={servicesManager}
+          />
+        ),
+        location: viewportActionCornersService.LOCATIONS.topLeft,
       });
 
       if (segmentationOverlay?.enabled) {

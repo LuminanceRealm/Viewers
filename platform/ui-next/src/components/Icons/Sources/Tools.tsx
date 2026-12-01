@@ -3972,3 +3972,63 @@ export const ToolBreastKinetics = (props: IconProps) => (
     </g>
   </svg>
 );
+
+/** NUBIX: editar el volumen 3D (quitar mesa, tijera). Unas tijeras. */
+export const ToolVolumeScissor = (props: IconProps) => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    {...props}
+  >
+    <g
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle
+        cx="6.5"
+        cy="17.5"
+        r="2.75"
+      />
+      <circle
+        cx="17.5"
+        cy="17.5"
+        r="2.75"
+      />
+      <path d="M8.5 15.5 18 4" />
+      <path d="M15.5 15.5 6 4" />
+    </g>
+  </svg>
+);
+
+/** NUBIX: inclinar el plano de corte (MPR oblicuo). Un plano inclinado sobre su eje. */
+export const ToolObliquePlane = (props: IconProps) => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    {...props}
+  >
+    <g
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3.5 15 9 6.5h11.5L15 15H3.5Z" />
+      <line
+        x1="12"
+        y1="2.5"
+        x2="12"
+        y2="21.5"
+        strokeDasharray="1.6 1.8"
+      />
+      <path d="M17 19.5a6 2.2 0 0 1-10 0" />
+      <path d="m7 17.6-.2 1.9 1.8.4" />
+    </g>
+  </svg>
+);

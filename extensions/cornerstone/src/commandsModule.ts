@@ -50,6 +50,14 @@ import {
   OBLIQUE_TOOL_NAME,
   returnToAcquisition,
 } from './utils/obliquePlane';
+import {
+  cutWithStroke,
+  removeTable,
+  restoreTable,
+  restoreVolume,
+  undoLastCut,
+  VOLUME_SCISSOR_TOOL_NAME,
+} from './utils/volumeEdit';
 import { MAMMO_VIEWPORT_RESET_EVENT } from './utils/mammoMirror/hpMammoMirror';
 import { SPINE_LABELS, DEFAULT_START_LABEL } from './tools/VertebralLabelTool';
 const { DefaultHistoryMemo } = csUtils.HistoryMemo;
@@ -195,6 +203,119 @@ function commandsModule({
       }
       actions.setToolActive({ toolName: OBLIQUE_TOOL_NAME, toolGroupId: toolGroup.id });
       servicesManager.services.toolbarService?.refreshToolbarState({ viewportId: id });
+    },
+
+    /**
+     * NUBIX: edición del render 3D (quitar mesa, tijera). Todo actúa sobre una
+     * copia del volumen sólo para el 3D; el MPR no cambia. Ver utils/volumeEdit.
+     */
+    removeVolumeTable: async ({ viewportId }: { viewportId?: string } = {}) => {
+      const id = viewportId ?? viewportGridService.getActiveViewportId();
+      const viewport = cornerstoneViewportService.getCornerstoneViewport(id);
+      if (!viewport) {
+        return;
+      }
+      // Buscar la mesa bloquea un momento: se deja pintar el aviso antes.
+      uiNotificationService.show({
+        title: 'Quitar mesa',
+        message: 'Buscando la mesa…',
+        type: 'info',
+        duration: 1500,
+      });
+      await new Promise(resolve => setTimeout(resolve, 60));
+      try {
+        const { removed, message } = await removeTable(viewport as never, servicesManager);
+        uiNotificationService.show({
+          title: 'Quitar mesa',
+          message,
+          type: removed ? 'success' : 'warning',
+          duration: removed ? 3000 : 6000,
+        });
+      } catch (error) {
+        console.error('[NUBIX] quitar mesa', error);
+        uiNotificationService.show({
+          title: 'Quitar mesa',
+          message: `No se pudo quitar la mesa: ${error?.message ?? error}`,
+          type: 'error',
+        });
+      }
+    },
+
+    restoreVolumeTable: async ({ viewportId }: { viewportId?: string } = {}) => {
+      const id = viewportId ?? viewportGridService.getActiveViewportId();
+      const viewport = cornerstoneViewportService.getCornerstoneViewport(id);
+      if (viewport) {
+        await restoreTable(viewport as never, servicesManager);
+      }
+    },
+
+    /** Enciende o apaga la tijera en el 3D; al apagarla vuelve la herramienta anterior. */
+    toggleVolumeScissor: ({ viewportId }: { viewportId?: string } = {}) => {
+      const id = viewportId ?? viewportGridService.getActiveViewportId();
+      const toolGroup = toolGroupService.getToolGroupForViewport(id);
+      if (!toolGroup?.hasTool(VOLUME_SCISSOR_TOOL_NAME)) {
+        return;
+      }
+      if (toolGroup.getActivePrimaryMouseButtonTool() === VOLUME_SCISSOR_TOOL_NAME) {
+        const previous = toolGroup.getPrevActivePrimaryToolName();
+        actions.setToolActive({
+          toolName:
+            previous && previous !== VOLUME_SCISSOR_TOOL_NAME
+              ? previous
+              : toolNames.TrackballRotateTool,
+          toolGroupId: toolGroup.id,
+        });
+      } else {
+        actions.setToolActive({ toolName: VOLUME_SCISSOR_TOOL_NAME, toolGroupId: toolGroup.id });
+      }
+      servicesManager.services.toolbarService?.refreshToolbarState({ viewportId: id });
+    },
+
+    volumeScissorCut: async ({
+      viewportId,
+      points,
+    }: {
+      viewportId: string;
+      points: number[][];
+    }) => {
+      const viewport = cornerstoneViewportService.getCornerstoneViewport(viewportId);
+      if (!viewport) {
+        return;
+      }
+      try {
+        const removed = await cutWithStroke(viewport as never, points, servicesManager);
+        if (!removed) {
+          uiNotificationService.show({
+            title: 'Tijera',
+            message: 'El trazo no cubre nada del volumen.',
+            type: 'info',
+            duration: 2500,
+          });
+        }
+      } catch (error) {
+        console.error('[NUBIX] tijera 3D', error);
+        uiNotificationService.show({
+          title: 'Tijera',
+          message: `No se pudo recortar: ${error?.message ?? error}`,
+          type: 'error',
+        });
+      }
+    },
+
+    undoVolumeCut: async ({ viewportId }: { viewportId?: string } = {}) => {
+      const id = viewportId ?? viewportGridService.getActiveViewportId();
+      const viewport = cornerstoneViewportService.getCornerstoneViewport(id);
+      if (viewport) {
+        await undoLastCut(viewport as never, servicesManager);
+      }
+    },
+
+    restoreEditedVolume: async ({ viewportId }: { viewportId?: string } = {}) => {
+      const id = viewportId ?? viewportGridService.getActiveViewportId();
+      const viewport = cornerstoneViewportService.getCornerstoneViewport(id);
+      if (viewport) {
+        await restoreVolume(viewport as never, servicesManager);
+      }
     },
 
     /**
@@ -1960,6 +2081,12 @@ function commandsModule({
     toggleObliquePlane: {
       commandFn: actions.toggleObliquePlane,
     },
+    removeVolumeTable: { commandFn: actions.removeVolumeTable },
+    restoreVolumeTable: { commandFn: actions.restoreVolumeTable },
+    toggleVolumeScissor: { commandFn: actions.toggleVolumeScissor },
+    volumeScissorCut: { commandFn: actions.volumeScissorCut },
+    undoVolumeCut: { commandFn: actions.undoVolumeCut },
+    restoreEditedVolume: { commandFn: actions.restoreEditedVolume },
     returnToAcquisitionPlane: {
       commandFn: actions.returnToAcquisitionPlane,
     },

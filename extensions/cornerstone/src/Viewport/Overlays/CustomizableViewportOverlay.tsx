@@ -12,6 +12,7 @@ import { toWindowLevel } from '../../utils/windowLevel';
 
 import './CustomizableViewportOverlay.css';
 import { SLAB_MODIFIED_EVENT } from '../../utils/slabProjection';
+import { VOLUME_EDIT_EVENT } from '../../utils/volumeEdit';
 
 const EPSILON = 1e-4;
 const { formatPN } = utils;
@@ -255,7 +256,11 @@ function CustomizableViewportOverlay({
   useEffect(() => {
     const onSlab = () => setSlabRevision(r => r + 1);
     element?.addEventListener(SLAB_MODIFIED_EVENT, onSlab);
-    return () => element?.removeEventListener(SLAB_MODIFIED_EVENT, onSlab);
+    element?.addEventListener(VOLUME_EDIT_EVENT, onSlab);
+    return () => {
+      element?.removeEventListener(SLAB_MODIFIED_EVENT, onSlab);
+      element?.removeEventListener(VOLUME_EDIT_EVENT, onSlab);
+    };
   }, [element]);
 
   // NUBIX: la etiqueta "Oblicuo N°" cambia al girar el plano, sin zoom ni ventana.

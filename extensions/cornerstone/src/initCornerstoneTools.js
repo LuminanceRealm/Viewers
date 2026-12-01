@@ -44,6 +44,7 @@ import ImageOverlayViewerTool from './tools/ImageOverlayViewerTool';
 import ZoomTouchTool from './tools/ZoomTouchTool';
 import PinchZoomTool from './tools/PinchZoomTool';
 import ObliquePlaneTool from './tools/ObliquePlaneTool';
+import VolumeScissorTool from './tools/VolumeScissorTool';
 import VertebralLabelTool from './tools/VertebralLabelTool';
 import CardiothoracicIndexTool from './tools/CardiothoracicIndexTool';
 import AcetabularIndexTool from './tools/AcetabularIndexTool';
@@ -99,6 +100,7 @@ export default function initCornerstoneTools(configuration = {}) {
   addTool(ZoomTouchTool);
   addTool(PinchZoomTool);
   addTool(ObliquePlaneTool);
+  addTool(VolumeScissorTool);
   addTool(VertebralLabelTool);
   addTool(CardiothoracicIndexTool);
   addTool(AcetabularIndexTool);
@@ -127,6 +129,7 @@ const toolNames = {
   Zoom: ZoomTouchTool.toolName,
   PinchZoom: PinchZoomTool.toolName,
   ObliquePlane: ObliquePlaneTool.toolName,
+  VolumeScissor: VolumeScissorTool.toolName,
   VolumeRotate: VolumeRotateTool.toolName,
   MipJumpToClick: MIPJumpToClickTool.toolName,
   Length: LengthTool.toolName,

@@ -45,6 +45,13 @@ const toolbarButtons: Button[] = [
       groupId: 'ExportTools',
     },
   },
+  // NUBIX: editar el 3D de una TC (quitar mesa, tijera). Sólo aparece con un
+  // viewport 3D de TC activo.
+  {
+    id: 'VolumeEdit',
+    uiType: 'nubix.volumeEdit',
+    props: {},
+  },
   // NUBIX: inclinar el plano (MPR oblicuo) sin salir del diseño. Componente
   // propio que sólo aparece si la serie activa se puede reconstruir.
   {
@@ -751,7 +758,7 @@ const toolbarButtons: Button[] = [
     id: 'ObliquePlaneMenu',
     uiType: 'ohif.toolButton',
     props: {
-      icon: 'tool-3d-rotate',
+      icon: 'tool-oblique-plane',
       label: 'Inclinar plano',
       tooltip: 'Inclinar plano (MPR oblicuo): arrastre para girar',
       commands: 'toggleObliquePlane',

@@ -367,7 +367,7 @@ function initMPRToolGroup(extensionManager, toolGroupService, commandsManager) {
 
   toolGroupService.createToolGroupAndAddTools('mpr', tools);
 }
-function initVolume3DToolGroup(extensionManager, toolGroupService) {
+function initVolume3DToolGroup(extensionManager, toolGroupService, commandsManager) {
   const utilityModule = extensionManager.getModuleEntry(
     '@ohif/extension-cornerstone.utilityModule.tools'
   );
@@ -401,6 +401,18 @@ function initVolume3DToolGroup(extensionManager, toolGroupService) {
     ],
   };
 
+  // NUBIX: tijera del 3D (quitar mesa o lo que estorbe). Sólo actúa en TC y
+  // sólo sobre la copia del 3D; el MPR no cambia.
+  tools.passive = [
+    {
+      toolName: toolNames.VolumeScissor,
+      configuration: {
+        onStroke: (viewport, points) =>
+          commandsManager.runCommand('volumeScissorCut', { viewportId: viewport.id, points }),
+      },
+    },
+  ];
+
   toolGroupService.createToolGroupAndAddTools('volume3d', tools);
 }
 
@@ -408,7 +420,7 @@ function initToolGroups(extensionManager, toolGroupService, commandsManager) {
   initDefaultToolGroup(extensionManager, toolGroupService, commandsManager, 'default');
   initSRToolGroup(extensionManager, toolGroupService);
   initMPRToolGroup(extensionManager, toolGroupService, commandsManager);
-  initVolume3DToolGroup(extensionManager, toolGroupService);
+  initVolume3DToolGroup(extensionManager, toolGroupService, commandsManager);
 }
 
 export default initToolGroups;

@@ -3,6 +3,7 @@ import { utils } from '@ohif/ui-next';
 import React from 'react';
 import ToolbarSlabProjection from './components/ToolbarSlabProjection';
 import ToolbarObliquePlane from './components/ToolbarObliquePlane';
+import ToolbarVolumeEdit from './components/ToolbarVolumeEdit';
 import { canTiltViewport, OBLIQUE_TOOL_NAME } from './utils/obliquePlane';
 import ToolbarMammoStages from './components/ToolbarMammoStages';
 
@@ -193,6 +194,17 @@ export default function getToolbarModule({ commandsManager, servicesManager }: w
           className: utils.getToggledClassName(isToggled),
         };
       },
+    },
+    {
+      // NUBIX: quitar mesa y tijera en el 3D de una TC; se oculta fuera de ahí.
+      name: 'nubix.volumeEdit',
+      defaultComponent: props => (
+        <ToolbarVolumeEdit
+          {...props}
+          commandsManager={commandsManager}
+          servicesManager={servicesManager}
+        />
+      ),
     },
     {
       // NUBIX: inclinar el plano (MPR oblicuo) en la vista 2D; se oculta si la serie no se reconstruye.
