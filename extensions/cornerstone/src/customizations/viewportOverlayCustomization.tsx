@@ -1,6 +1,7 @@
 import React from 'react';
 import { cache, getEnabledElementByViewportId } from '@cornerstonejs/core';
 import { slabOverlayText } from '../utils/slabProjection';
+import { obliqueOverlayText } from '../utils/obliquePlane';
 
 export default {
   'viewportOverlay.topLeft': [
@@ -253,6 +254,19 @@ export default {
         return !!(imageId && cache.getImage(imageId)?.nubixGridSuppression);
       },
       contentF: () => 'Rejilla suprimida',
+    },
+    {
+      // NUBIX: un plano inclinado nunca debe leerse como uno de adquisición.
+      // Sale aunque el modo de giro esté apagado, y también en el MPR si se giró la mira.
+      id: 'ObliquePlane',
+      inheritsFrom: 'ohif.overlayItem',
+      label: '',
+      title: 'Plano oblicuo: grados respecto al plano de adquisición más cercano',
+      color: '#fbbf24',
+      condition: ({ viewportId }) =>
+        !!obliqueOverlayText(getEnabledElementByViewportId(viewportId)?.viewport),
+      contentF: ({ viewportId }) =>
+        obliqueOverlayText(getEnabledElementByViewportId(viewportId)?.viewport),
     },
     {
       // NUBIX: una proyección de grosor no es un corte; la etiqueta lo deja claro.

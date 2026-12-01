@@ -64,6 +64,9 @@ function initDefaultToolGroup(extensionManager, toolGroupService, commandsManage
       },
     ],
     passive: [
+      // NUBIX: inclinar el plano (oblicuo). Sólo actúa en el volumen que crea
+      // el botón de la barra; en un stack el arrastre no hace nada.
+      { toolName: toolNames.ObliquePlane },
       { toolName: toolNames.Length },
       {
         toolName: toolNames.ArrowAnnotate,

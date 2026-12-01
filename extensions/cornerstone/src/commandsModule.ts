@@ -43,6 +43,13 @@ import {
 } from './utils/printSheet';
 import VertebralLabelStartDialog from './components/VertebralLabelStartDialog';
 import { applySlab, SlabMode } from './utils/slabProjection';
+import {
+  canTiltViewport,
+  convertToObliqueVolume,
+  isConvertedForOblique,
+  OBLIQUE_TOOL_NAME,
+  returnToAcquisition,
+} from './utils/obliquePlane';
 import { MAMMO_VIEWPORT_RESET_EVENT } from './utils/mammoMirror/hpMammoMirror';
 import { SPINE_LABELS, DEFAULT_START_LABEL } from './tools/VertebralLabelTool';
 const { DefaultHistoryMemo } = csUtils.HistoryMemo;
@@ -149,6 +156,66 @@ function commandsModule({
       const id = viewportId ?? viewportGridService.getActiveViewportId();
       const viewport = cornerstoneViewportService.getCornerstoneViewport(id);
       applySlab(viewport, mode, thickness);
+    },
+
+    /**
+     * NUBIX: entra o sale del modo de plano oblicuo en la vista activa. Al
+     * entrar, si la vista es un stack, la convierte a volumen en el mismo
+     * hueco; salir sólo devuelve la herramienta anterior y deja el plano
+     * donde quedó (la etiqueta "Oblicuo N°" sigue a la vista).
+     */
+    toggleObliquePlane: async ({ viewportId }: { viewportId?: string } = {}) => {
+      const id = viewportId ?? viewportGridService.getActiveViewportId();
+      const toolGroup = toolGroupService.getToolGroupForViewport(id);
+      if (!toolGroup?.hasTool(OBLIQUE_TOOL_NAME)) {
+        return;
+      }
+
+      if (toolGroup.getActivePrimaryMouseButtonTool() === OBLIQUE_TOOL_NAME) {
+        const previous = toolGroup.getPrevActivePrimaryToolName();
+        actions.setToolActive({
+          toolName: previous && previous !== OBLIQUE_TOOL_NAME ? previous : toolNames.WindowLevel,
+          toolGroupId: toolGroup.id,
+        });
+        servicesManager.services.toolbarService?.refreshToolbarState({ viewportId: id });
+        return;
+      }
+
+      if (!canTiltViewport(servicesManager, id)) {
+        return;
+      }
+      const ok = await convertToObliqueVolume(servicesManager, id);
+      if (!ok) {
+        uiNotificationService.show({
+          title: 'Plano oblicuo',
+          message: 'No se pudo reconstruir la serie para inclinar el plano.',
+          type: 'error',
+        });
+        return;
+      }
+      actions.setToolActive({ toolName: OBLIQUE_TOOL_NAME, toolGroupId: toolGroup.id });
+      servicesManager.services.toolbarService?.refreshToolbarState({ viewportId: id });
+    },
+
+    /**
+     * NUBIX: vuelve la vista al stack de adquisición en el corte más cercano.
+     * Si estaba en modo oblicuo, devuelve también la herramienta anterior.
+     */
+    returnToAcquisitionPlane: ({ viewportId }: { viewportId?: string } = {}) => {
+      const id = viewportId ?? viewportGridService.getActiveViewportId();
+      if (!isConvertedForOblique(servicesManager, id)) {
+        return;
+      }
+      const toolGroup = toolGroupService.getToolGroupForViewport(id);
+      if (toolGroup?.getActivePrimaryMouseButtonTool() === OBLIQUE_TOOL_NAME) {
+        const previous = toolGroup.getPrevActivePrimaryToolName();
+        actions.setToolActive({
+          toolName: previous && previous !== OBLIQUE_TOOL_NAME ? previous : toolNames.WindowLevel,
+          toolGroupId: toolGroup.id,
+        });
+        servicesManager.services.toolbarService?.refreshToolbarState({ viewportId: id });
+      }
+      returnToAcquisition(servicesManager, id);
     },
 
     /**
@@ -1889,6 +1956,12 @@ function commandsModule({
     },
     setViewportColormap: {
       commandFn: actions.setViewportColormap,
+    },
+    toggleObliquePlane: {
+      commandFn: actions.toggleObliquePlane,
+    },
+    returnToAcquisitionPlane: {
+      commandFn: actions.returnToAcquisitionPlane,
     },
     setSlabProjection: {
       commandFn: actions.setSlabProjection,

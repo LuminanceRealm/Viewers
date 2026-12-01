@@ -20,6 +20,7 @@ import { getViewportPresentations } from '../utils/presentations/getViewportPres
 import { useSynchronizersStore } from '../stores/useSynchronizersStore';
 import ActiveViewportBehavior from '../utils/ActiveViewportBehavior';
 import { WITH_NAVIGATION } from '../services/ViewportService/CornerstoneViewportService';
+import ObliquePlaneCorner from '../components/ObliquePlaneCorner';
 
 const STACK = 'stack';
 
@@ -351,6 +352,23 @@ const OHIFCornerstoneViewport = React.memo(
           location: windowLevelActionMenu.location,
         });
       }
+
+      // NUBIX: cubo y "Volver" de la vista inclinada; el componente devuelve
+      // null mientras la vista no se haya convertido para inclinarla.
+      viewportActionCornersService.addComponent({
+        viewportId,
+        id: 'nubixObliquePlane',
+        component: (
+          <ObliquePlaneCorner
+            viewportId={viewportId}
+            element={elementRef.current}
+            servicesManager={servicesManager}
+            commandsManager={commandsManager}
+          />
+        ),
+        location: viewportActionCornersService.LOCATIONS.topRight,
+        indexPriority: -1,
+      });
 
       if (segmentationOverlay?.enabled) {
         viewportActionCornersService.addComponent({

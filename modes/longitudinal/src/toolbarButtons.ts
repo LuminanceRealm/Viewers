@@ -45,6 +45,13 @@ const toolbarButtons: Button[] = [
       groupId: 'ExportTools',
     },
   },
+  // NUBIX: inclinar el plano (MPR oblicuo) sin salir del diseño. Componente
+  // propio que sólo aparece si la serie activa se puede reconstruir.
+  {
+    id: 'ObliquePlane',
+    uiType: 'nubix.obliquePlane',
+    props: {},
+  },
   // NUBIX: proyección de grosor (MIP/MinIP/promedio). Componente propio que sólo
   // aparece con un plano MPR activo; el panel trae el modo y el grosor.
   {
@@ -736,6 +743,22 @@ const toolbarButtons: Button[] = [
       rows: 3,
       columns: 4,
       evaluate: 'evaluate.action',
+    },
+  },
+  // NUBIX: la misma acción de "Inclinar plano" como entrada del menú Más
+  // herramientas; en teléfono la barra no tiene sitio para el botón propio.
+  {
+    id: 'ObliquePlaneMenu',
+    uiType: 'ohif.toolButton',
+    props: {
+      icon: 'tool-3d-rotate',
+      label: 'Inclinar plano',
+      tooltip: 'Inclinar plano (MPR oblicuo): arrastre para girar',
+      commands: 'toggleObliquePlane',
+      evaluate: {
+        name: 'nubix.evaluate.obliquePlane',
+        disabledText: 'La serie activa no se puede reconstruir',
+      },
     },
   },
   {

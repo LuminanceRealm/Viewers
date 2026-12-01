@@ -258,6 +258,20 @@ function CustomizableViewportOverlay({
     return () => element?.removeEventListener(SLAB_MODIFIED_EVENT, onSlab);
   }, [element]);
 
+  // NUBIX: la etiqueta "Oblicuo N°" cambia al girar el plano, sin zoom ni ventana.
+  useEffect(() => {
+    const onCamera = event => {
+      const { previousCamera, camera } = event.detail ?? {};
+      const a = previousCamera?.viewPlaneNormal;
+      const b = camera?.viewPlaneNormal;
+      if (a && b && (a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2])) {
+        setSlabRevision(r => r + 1);
+      }
+    };
+    element?.addEventListener(Enums.Events.CAMERA_MODIFIED, onCamera);
+    return () => element?.removeEventListener(Enums.Events.CAMERA_MODIFIED, onCamera);
+  }, [element]);
+
   /**
    * Updating the scale when the viewport changes its zoom
    */
@@ -472,7 +486,12 @@ function _getInstanceNumberFromVolume(
   const isAcquisitionPlane = vec3.length(cross) < EPSILON;
 
   if (isAcquisitionPlane) {
-    const imageId = imageIds[imageIndex];
+    // NUBIX: el índice de corte del volumen puede correr al revés que
+    // `volume.imageIds` (según hacia dónde mire la cámara), y upstream
+    // mostraba el número de instancia del corte simétrico: "I:50" sobre la
+    // imagen 31 de 80, también en el axial del MPR. Se pregunta al viewport
+    // qué imagen está mostrando.
+    const imageId = cornerstoneViewport.getCurrentImageId?.() ?? imageIds[imageIndex];
 
     if (!imageId) {
       return {};

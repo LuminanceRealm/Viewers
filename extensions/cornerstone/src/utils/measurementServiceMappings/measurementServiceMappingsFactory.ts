@@ -16,6 +16,7 @@ import VertebralLabel from './VertebralLabel';
 import CardiothoracicIndex from './CardiothoracicIndex';
 import AcetabularIndex from './AcetabularIndex';
 import MechanicalAxis from './MechanicalAxis';
+import { formatDegrees, measurementObliquity } from '../obliquePlane';
 
 const measurementServiceMappingsFactory = (
   measurementService: MeasurementService,
@@ -350,6 +351,34 @@ const measurementServiceMappingsFactory = (
       ],
     },
   };
+
+  // NUBIX: una medición hecha en un plano inclinado lo dice en el panel. El
+  // plano sale de la propia anotación, así que vale también para el MPR con la
+  // mira girada; las reconstrucciones ortogonales (sagital, coronal) no cuentan.
+  Object.values(factories).forEach(factory => {
+    const toMeasurement = factory.toMeasurement;
+    factory.toMeasurement = csToolsAnnotation => {
+      const measurement = toMeasurement(csToolsAnnotation);
+      try {
+        const displaySet = measurement?.displaySetInstanceUID
+          ? displaySetService.getDisplaySetByUID(measurement.displaySetInstanceUID)
+          : null;
+        // Los mapeos reciben `{ annotation }`; la normal del plano va en su metadata.
+        const viewPlaneNormal =
+          csToolsAnnotation?.annotation?.metadata?.viewPlaneNormal ??
+          measurement?.metadata?.viewPlaneNormal;
+        const degrees = measurementObliquity(viewPlaneNormal, displaySet);
+        const secondary = measurement?.displayText?.secondary;
+        if (degrees !== null && Array.isArray(secondary)) {
+          // Sólo texto: MeasurementService rechaza la medición entera si trae una llave que no conoce.
+          secondary.push(`Plano oblicuo ${formatDegrees(degrees)}`);
+        }
+      } catch (error) {
+        console.warn('[NUBIX] no se pudo calcular la oblicuidad de la medición', error);
+      }
+      return measurement;
+    };
+  });
 
   return factories;
 };

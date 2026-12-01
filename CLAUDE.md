@@ -406,6 +406,48 @@ longitudinal no los exponía. Ahora hay:
   scroll, zoom o ventana, así que `applySlab` emite `nubix-slab-modified` en el elemento y
   `CustomizableViewportOverlay` lo escucha.
 
+## Plano oblicuo en el visor 2D (`utils/obliquePlane/`)
+
+Paridad con Eden ("MPR oblicuo en el visor principal"): enderezar el plano cuando el paciente
+viene inclinado, sin entrar al diseño de tres planos. En el MPR ya se podía girando la mira.
+
+- **Decisiones de Arturo (seguridad del flujo):** el giro es un **modo explícito**, el botón
+  `nubix.obliquePlane` (`ToolbarObliquePlane.tsx`) activa la herramienta `ObliquePlane` y elegir
+  cualquier otra lo apaga; un arrastre por costumbre nunca inclina el plano. Mientras el plano no
+  sea de adquisición, la esquina dice **"Oblicuo N°"** en ámbar, aunque el modo esté apagado. Las
+  mediciones hechas ahí llevan "Plano oblicuo N°" en el panel. "Volver" está siempre a la vista.
+  Se eligió el giro manual antes que un enderezado automático (que Eden no tiene): el automático
+  necesita al manual para corregirlo y, si se equivoca, la falla no se ve.
+- **El stack no se toca hasta que se pide.** El botón sólo aparece en series reconstruibles y
+  convierte el viewport a `VolumeViewport` en el mismo hueco (`viewportType: 'volume'`,
+  `orientation: 'acquisition'`, el patrón de `SegmentationService.convertStackToVolumeViewport`),
+  conservando corte, ventana, zoom y desplazamiento. Así hereda el tope de cortes y el diálogo de
+  caída de la tarjeta gráfica. "Volver" regresa a stack en el corte más cercano al centro de la
+  vista, medido sobre la normal de adquisición.
+- **Geometría** (`geometry.ts`, con jest): el arrastre horizontal gira alrededor del eje vertical
+  de la pantalla y el vertical alrededor del horizontal, siempre sobre el punto focal (la anatomía
+  del centro no se mueve); 0.2°/px. Nunca gira dentro del plano: eso es Rotar. La oblicuidad es el
+  ángulo al **eje de adquisición más cercano**, así un sagital o coronal del MPR cuenta como 0 y
+  no como 90; por eso la etiqueta también sale en el MPR si se giró la mira. Tolerancia 0.5°.
+- **Cubo** (`ObliquePlaneCorner.tsx`, esquina superior derecha por `viewportActionCornersService`):
+  sólo indica, caras en LPS; no se arrastra. Sólo en vistas que convirtió el botón.
+- **En teléfono va dentro de Más herramientas** (`ObliquePlaneMenu`, evaluador
+  `nubix.evaluate.obliquePlane`; deshabilitado si la serie no se reconstruye), decisión de Arturo:
+  la barra ya está al límite y en teléfono no merece sitio fijo. Mientras el modo está encendido,
+  el botón del menú toma su icono resaltado; "Volver" y la etiqueta siguen en la vista. Ponerlo
+  en la barra obligaba a esconder MIP. El giro con un dedo funciona (`touchDragCallback`).
+- **Trampas:** los mapeos de medición reciben `{ annotation }`, no la anotación; y
+  `MeasurementService` **descarta la medición entera** si el objeto trae una llave que no conoce
+  ("Invalid measurement key"), así que la marca va sólo en `displayText.secondary`.
+- **Arreglo de paso en el overlay:** upstream sacaba el número de instancia de un volumen con
+  `imageIds[índice de corte]`, y ese índice puede correr al revés: mostraba "I:50" sobre la
+  imagen 31 de 80 (visto al convertir; el axial del MPR pasa por el mismo código, no se probó
+  ahí). Ahora se pregunta al viewport qué imagen muestra. El ordinal
+  entre paréntesis sigue siendo el del volumen ("I:31 (50/80)").
+- Probado en local con un fantoma sintético (80 cortes axiales, generado con dcmjs y servido con
+  un manifiesto local) a 1440×900 y 390×844, con ratón y con toque por CDP. **Falta probarlo con
+  un CT real** y la opinión de un radiólogo sobre la sensibilidad del arrastre.
+
 ## Coxometría y gonometría (`extensions/cornerstone/src/tools`)
 
 Dos herramientas de medición con el patrón del índice cardiotorácico: subclase de una herramienta

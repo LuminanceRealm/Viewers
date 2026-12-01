@@ -158,6 +158,7 @@ function modeFactory({ modeConfiguration }) {
               'Zoom',
               'Pan',
               'WindowLevel',
+              'ObliquePlane',
               'SlabProjection',
               'MammoStages',
               'MoreTools',
@@ -220,7 +221,7 @@ function modeFactory({ modeConfiguration }) {
         'AdvancedMagnify',
         'UltrasoundDirectionalTool',
         'WindowLevelRegion',
-        ...(isMobile ? exportButtons : []),
+        ...(isMobile ? ['ObliquePlaneMenu', ...exportButtons] : []),
       ]);
 
       if (isMobile) {

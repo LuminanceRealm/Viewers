@@ -2,6 +2,8 @@ import { Enums } from '@cornerstonejs/tools';
 import { utils } from '@ohif/ui-next';
 import React from 'react';
 import ToolbarSlabProjection from './components/ToolbarSlabProjection';
+import ToolbarObliquePlane from './components/ToolbarObliquePlane';
+import { canTiltViewport, OBLIQUE_TOOL_NAME } from './utils/obliquePlane';
 import ToolbarMammoStages from './components/ToolbarMammoStages';
 
 const getDisabledState = (disabledText?: string) => ({
@@ -193,6 +195,17 @@ export default function getToolbarModule({ commandsManager, servicesManager }: w
       },
     },
     {
+      // NUBIX: inclinar el plano (MPR oblicuo) en la vista 2D; se oculta si la serie no se reconstruye.
+      name: 'nubix.obliquePlane',
+      defaultComponent: props => (
+        <ToolbarObliquePlane
+          {...props}
+          commandsManager={commandsManager}
+          servicesManager={servicesManager}
+        />
+      ),
+    },
+    {
       // NUBIX: MIP/MinIP/promedio; se oculta solo fuera del MPR.
       name: 'nubix.slabProjection',
       defaultComponent: props => (
@@ -213,6 +226,24 @@ export default function getToolbarModule({ commandsManager, servicesManager }: w
           servicesManager={servicesManager}
         />
       ),
+    },
+    {
+      // NUBIX: "Inclinar plano" dentro del menú de Más herramientas (teléfono).
+      // Deshabilitado si la serie no se reconstruye; encendido mientras el modo esté activo.
+      name: 'nubix.evaluate.obliquePlane',
+      evaluate: ({ viewportId, disabledText }) => {
+        const toolGroup = toolGroupService.getToolGroupForViewport(viewportId);
+        if (
+          !toolGroup?.hasTool(OBLIQUE_TOOL_NAME) ||
+          !canTiltViewport(servicesManager, viewportId)
+        ) {
+          return getDisabledState(disabledText);
+        }
+        return {
+          disabled: false,
+          isActive: toolGroup.getActivePrimaryMouseButtonTool() === OBLIQUE_TOOL_NAME,
+        };
+      },
     },
     {
       name: 'evaluate.mpr',

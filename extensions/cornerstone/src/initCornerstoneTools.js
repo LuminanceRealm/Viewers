@@ -43,6 +43,7 @@ import CalibrationLineTool from './tools/CalibrationLineTool';
 import ImageOverlayViewerTool from './tools/ImageOverlayViewerTool';
 import ZoomTouchTool from './tools/ZoomTouchTool';
 import PinchZoomTool from './tools/PinchZoomTool';
+import ObliquePlaneTool from './tools/ObliquePlaneTool';
 import VertebralLabelTool from './tools/VertebralLabelTool';
 import CardiothoracicIndexTool from './tools/CardiothoracicIndexTool';
 import AcetabularIndexTool from './tools/AcetabularIndexTool';
@@ -97,6 +98,7 @@ export default function initCornerstoneTools(configuration = {}) {
   addTool(PlanarFreehandContourSegmentationTool);
   addTool(ZoomTouchTool);
   addTool(PinchZoomTool);
+  addTool(ObliquePlaneTool);
   addTool(VertebralLabelTool);
   addTool(CardiothoracicIndexTool);
   addTool(AcetabularIndexTool);
@@ -124,6 +126,7 @@ const toolNames = {
   StackScroll: StackScrollTool.toolName,
   Zoom: ZoomTouchTool.toolName,
   PinchZoom: PinchZoomTool.toolName,
+  ObliquePlane: ObliquePlaneTool.toolName,
   VolumeRotate: VolumeRotateTool.toolName,
   MipJumpToClick: MIPJumpToClickTool.toolName,
   Length: LengthTool.toolName,
